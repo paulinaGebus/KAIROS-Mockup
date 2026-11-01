@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KAIROS — Micro-Adventure Predictor (Mockup)</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#ffffff; --ink:#1d1b22; --muted:#77737f; --line:#ebe6df;
+    --gold:#f2a33a; --gold2:#e8743b; --deep:#2b2350; --ok:#2f9e6e; --warn:#e0a020; --bad:#d4543f;
+    --r:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:#d9d4cc;color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center}
+  button{font:inherit;border:none;background:none;cursor:pointer;color:inherit}
+
+  /* Phone frame (desktop) */
+  .phone{width:390px;height:820px;background:var(--bg);border-radius:46px;overflow:hidden;position:relative;
+         box-shadow:0 0 0 12px #111,0 30px 80px rgba(0,0,0,.35)}
+  @media (max-width:500px){
+    body{background:var(--bg);display:block}
+    .phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+  }
+  .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+
+  .screen{position:absolute;inset:44px 0 0 0;overflow-y:auto;padding:8px 20px 110px;display:none;animation:in .28s ease}
+  .screen.active{display:block}
+  @keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+
+  h1{font-size:28px;line-height:1.15;letter-spacing:-.5px}
+  h2{font-size:18px;margin:22px 0 10px}
+  .sub{color:var(--muted);font-size:14px;margin-top:6px}
+  .card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .row{display:flex;align-items:center;gap:10px}
+  .between{justify-content:space-between}
+  .pill{font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:#f1ece5}
+  .back{width:38px;height:38px;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:18px}
+
+  /* Inputs */
+  .label{font-size:13px;font-weight:600;color:var(--muted);margin:20px 0 10px;text-transform:uppercase;letter-spacing:.6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:10px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:500}
+  .chip.on{border-color:var(--deep);background:var(--deep);color:#fff}
+  .budget{font-size:34px;font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--gold2);margin-top:6px}
+  .loc{display:flex;gap:10px;align-items:center;padding:14px;border-radius:14px;background:var(--card);font-size:14px}
+
+  .cta{width:100%;padding:17px;border-radius:16px;font-weight:700;font-size:16px;color:#fff;
+       background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 8px 20px rgba(232,116,59,.35)}
+  .cta.dark{background:var(--deep);box-shadow:0 8px 20px rgba(43,35,80,.3)}
+  .sticky{position:absolute;left:20px;right:20px;bottom:24px;z-index:5}
+
+  /* Analyzing */
+  .orb{width:150px;height:150px;border-radius:50%;margin:40px auto 30px;
+       background:radial-gradient(circle at 35% 35%,#ffd38a,var(--gold2) 60%,#b8406b);
+       animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.07);filter:brightness(1.1)}}
+  .src{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--card);border-radius:14px;margin-bottom:8px;font-size:14px;opacity:.35;transition:.3s}
+  .src.done{opacity:1}
+  .src .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#f4efe8;font-size:17px}
+  .src .st{margin-left:auto;font-size:12px;color:var(--muted)}
+  .src.done .st{color:var(--ok);font-weight:700}
+
+  /* Results */
+  .hero{border-radius:22px;padding:18px;color:#fff;background:linear-gradient(150deg,#ffb35c,#e8743b 45%,#7d3a8c);position:relative;overflow:hidden}
+  .hero .big{font-size:40px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px}
+  .hero .tag{background:rgba(255,255,255,.22);padding:5px 10px;border-radius:99px;font-size:12px;font-weight:600}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .metrics div{background:rgba(255,255,255,.18);border-radius:12px;padding:8px;font-size:11px}
+  .metrics b{display:block;font-size:15px}
+  .opt{display:flex;gap:12px;align-items:center;padding:14px;background:var(--card);border-radius:16px;margin-bottom:10px;text-align:left;width:100%}
+  .opt .thumb{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:26px;flex-shrink:0}
+  .opt .nm{font-weight:650;font-size:15px}
+  .opt .meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .opt .time{margin-left:auto;text-align:right;font-weight:700;font-size:14px;flex-shrink:0}
+  .opt .time small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+  .avoid{background:#fff4ef;border:1px dashed #f0b39c;border-radius:16px;padding:14px;font-size:13px;line-height:1.45}
+
+  /* Chart */
+  .chart{display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:14px}
+  .bar{flex:1;border-radius:6px 6px 3px 3px;background:#e6e0d8;position:relative;transition:.3s}
+  .bar.gold{background:linear-gradient(var(--gold),var(--gold2))}
+  .bar.now::after{content:"now";position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)}
+  .axis{display:flex;gap:4px;margin-top:6px}
+  .axis span{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* Factors */
+  .factor{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .factor:last-child{border:none}
+  .factor .ic{width:38px;height:38px;border-radius:12px;background:#f4efe8;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+  .factor .t{font-size:14px;font-weight:600}
+  .factor .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .factor .v{margin-left:auto;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;flex-shrink:0}
+  .good{background:#e3f4ec;color:var(--ok)} .mid{background:#fdf3dc;color:#a77510}
+
+  .conf{height:8px;border-radius:99px;background:#eee;overflow:hidden;margin-top:8px}
+  .conf div{height:100%;background:linear-gradient(90deg,var(--gold),var(--ok))}
+
+  /* Route */
+  .map{height:250px;border-radius:20px;overflow:hidden;background:#e9e4da;position:relative}
+  .step{display:flex;gap:12px;padding:10px 0;font-size:14px}
+  .step .dot{width:28px;height:28px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+  .step .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .cost{display:flex;justify-content:space-between;font-size:14px;padding:6px 0}
+  .cost.total{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:700}
+
+  .toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;
+         padding:11px 16px;border-radius:12px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:20;width:max-content;max-width:85%}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .overlay{position:absolute;inset:0;background:rgba(20,16,30,.45);z-index:30;display:none}
+  .overlay.show{display:block}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 20px 30px;animation:up .25s ease}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}
+  .grab{width:40px;height:5px;border-radius:9px;background:#d5cfc6;margin:0 auto 14px}
+  .lopt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;background:var(--card);border-radius:14px;margin-bottom:8px;font-size:14px;text-align:left;border:1.5px solid transparent}
+  .lopt.on{border-color:var(--gold2)}
+  .lopt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span id="clock">15:52</span><span>●●● 5G ▮</span></div>
+
+  <!-- 1. INPUT: what the user declares -->
+  <section class="screen active" id="s-input">
+    <div class="row between" style="margin-top:6px">
+      <span class="pill">☀️ 19° · Athens</span>
+      <span class="pill" style="font-weight:800;letter-spacing:.3px">K<span style="color:var(--gold2)">AI</span>ROS</span>
+    </div>
+    <h1 style="margin-top:18px">Find your <span style="color:var(--gold2)">golden hour</span> today</h1>
+    <p class="sub">Tell us your budget and time. We predict when and where it's quiet, with good light and no traffic.</p>
+
+    <div class="label">Budget</div>
+    <div class="card">
+      <div class="row between"><span class="budget" id="budgetVal">€10</span><span class="pill" id="budgetHint">Coffee + transport</span></div>
+      <input type="range" id="budget" min="0" max="40" step="1" value="10">
+      <div class="row between" style="font-size:11px;color:var(--muted)"><span>Free</span><span>€40</span></div>
+    </div>
+
+    <div class="label">Time available</div>
+    <div class="chips" data-group="time">
+      <button class="chip" data-v="60">1 hour</button>
+      <button class="chip on" data-v="120">2 hours</button>
+      <button class="chip" data-v="240">Half day</button>
+    </div>
+
+    <div class="label">What do you want to do?</div>
+    <div class="chips" data-group="act">
+      <button class="chip on" data-v="photo">📸 Photos</button>
+      <button class="chip" data-v="walk">🚶 Quiet walk</button>
+      <button class="chip" data-v="museum">🏛️ Museum</button>
+      <button class="chip" data-v="cafe">☕ Café</button>
+    </div>
+
+    <div class="label">Starting from</div>
+    <button class="loc" style="width:100%;text-align:left" onclick="openSheet()">📍 <span id="locLabel">Current location · <b>Zografou</b></span><span style="margin-left:auto;color:var(--gold2);font-weight:600">Change</span></button>
+
+    <div class="sticky"><button class="cta" onclick="analyze()">Predict my golden hour ✨</button></div>
+  </section>
+
+  <!-- 2. ANALYZING: model combining the 4 data sources -->
+  <section class="screen" id="s-analyze">
+    <div class="orb"></div>
+    <h1 style="text-align:center;font-size:23px">Predicting your moment…</h1>
+    <p class="sub" style="text-align:center;margin-bottom:24px">Combining live and forecast data</p>
+    <div class="src" id="src0"><span class="ic">🚗</span>Street traffic data<span class="st">…</span></div>
+    <div class="src" id="src1"><span class="ic">🌤️</span>Weather & light forecast<span class="st">…</span></div>
+    <div class="src" id="src2"><span class="ic">👥</span>Peak hours: museums, cafés, parks<span class="st">…</span></div>
+    <div class="src" id="src3"><span class="ic">💶</span>Your budget & time<span class="st">…</span></div>
+  </section>
+
+  <!-- 3. RESULTS -->
+  <section class="screen" id="s-results">
+    <div class="row between">
+      <button class="back" onclick="go('s-input')">←</button>
+      <span class="pill" id="sumPill">€10 · 2h · Photos</span>
+    </div>
+    <p class="sub" style="margin-top:16px">Your best predicted moment</p>
+    <button class="hero" style="width:100%;text-align:left;margin-top:8px" onclick="openDetail(currentTop)">
+      <div class="row between"><span class="tag" id="hTag">📸 Best light + low crowd</span><span style="font-size:13px">Details →</span></div>
+      <div class="big" id="hTime">16:40 – 17:25</div>
+      <div style="font-size:17px;font-weight:650" id="hName">Philopappou Hill</div>
+      <div class="metrics">
+        <div>Crowd<b id="hCrowd">Low · 18%</b></div>
+        <div>Light<b id="hLight">96/100</b></div>
+        <div>Cost<b id="hCost">€2.40</b></div>
+      </div>
+    </button>
+
+    <div class="avoid" style="margin-top:14px" id="avoidBox">
+      ⚠️ <b>Avoid:</b> Lycabettus at sunset — predicted <b>92% full</b> today. Philopappou has a similar view with ~4× fewer people.
+    </div>
+
+    <h2>Other predicted windows</h2>
+    <div id="list"></div>
+    <p class="hint">Predictions update every 15 min</p>
+  </section>
+
+  <!-- 4. DETAIL: why this hour -->
+  <section class="screen" id="s-detail">
+    <div class="row between">
+      <button class="back" onclick="go('s-results')">←</button>
+      <button class="back" onclick="toast('Saved for later ⭐')">☆</button>
+    </div>
+    <div class="row" style="margin-top:16px;gap:14px">
+      <div class="thumb" id="dEmoji" style="width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:30px"></div>
+      <div><h1 style="font-size:23px" id="dName"></h1><p class="sub" style="margin-top:3px" id="dArea"></p></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row between">
+        <div><div style="font-size:12px;color:var(--muted)">Golden window</div><div style="font-size:24px;font-weight:800" id="dWindow"></div></div>
+        <span class="pill good" id="dCrowdPill"></span>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="axis" id="axis"></div>
+      <div class="legend"><span><i style="background:var(--gold2)"></i>Golden window</span><span><i style="background:#e6e0d8"></i>Predicted crowd</span></div>
+    </div>
+
+    <h2>Why this hour?</h2>
+    <div class="card" id="factors"></div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="row between"><span style="font-weight:600;font-size:14px">Prediction confidence</span><b id="dConf"></b></div>
+      <div class="conf"><div id="dConfBar"></div></div>
+    </div>
+
+    <h2>Cost</h2>
+    <div class="card" id="costs"></div>
+
+    <div style="height:30px"></div>
+    <div class="sticky"><button class="cta dark" onclick="openRoute()">See route & leave on time →</button></div>
+  </section>
+
+  <!-- 5. ROUTE -->
+  <section class="screen" id="s-route">
+    <div class="row between">
+      <button class="back" onclick="go('s-detail')">←</button>
+      <span class="pill" id="rPill">Leave by 16:05</span>
+    </div>
+    <div class="map" style="margin-top:14px">
+      <svg viewBox="0 0 350 250" width="100%" height="100%">
+        <rect width="350" height="250" fill="#ebe5da"/>
+        <path d="M0 60 L350 40 M0 150 L350 175 M80 0 L110 250 M240 0 L210 250 M0 220 L350 200" stroke="#fff" stroke-width="9"/>
+        <ellipse cx="275" cy="80" rx="55" ry="35" fill="#cfe3c4"/>
+        <ellipse cx="70" cy="200" rx="45" ry="30" fill="#cfe3c4"/>
+        <path d="M290 30 C 230 70, 200 90, 160 120 S 90 170, 70 195" stroke="#2b2350" stroke-width="5" fill="none" stroke-dasharray="2 9" stroke-linecap="round"/>
+        <path d="M120 0 C 150 60, 230 120, 350 140" stroke="#d4543f" stroke-width="6" opacity=".45" fill="none"/>
+        <text x="300" y="132" font-size="10" fill="#b8402e" font-weight="700">traffic</text>
+        <circle cx="290" cy="30" r="9" fill="#2b2350"/><circle cx="290" cy="30" r="4" fill="#fff"/>
+        <circle cx="70" cy="195" r="12" fill="#e8743b"/><text x="63" y="200" font-size="13">✨</text>
+        <text x="140" y="110" font-size="10" fill="#2b2350" font-weight="700">Metro M2</text>
+      </svg>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row between">
+        <div><div style="font-size:12px;color:var(--muted)">Arrive at</div><div style="font-size:22px;font-weight:800" id="rArrive">16:38</div></div>
+        <div style="text-align:right"><div style="font-size:12px;color:var(--muted)">Travel</div><div style="font-size:22px;font-weight:800" id="rEta">33 min</div></div>
+      </div>
+      <p class="sub" style="font-size:12px" id="rFrom"></p>
+      <p class="sub" style="font-size:12px">🚗 Route avoids Vas. Sofias — predicted heavy traffic 16:00–18:00</p>
+    </div>
+
+    <h2>Steps</h2>
+    <div class="card" id="steps"></div>
+
+    <div style="height:30px"></div>
+    <div class="sticky"><button class="cta" onclick="toast('Reminder set: we\'ll notify you 10 min before leaving 🔔')">Remind me when to leave 🔔</button></div>
+  </section>
+
+  <div class="overlay" id="overlay" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet">
+      <div class="grab"></div>
+      <h2 style="margin:0 0 4px">Starting from</h2>
+      <p class="sub" style="margin:0 0 14px">Travel time and departure are re-predicted from here</p>
+      <input id="locSearch" placeholder="🔍  Search an area…" oninput="renderLocs()" style="width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);font:inherit;font-size:14px;margin-bottom:10px;background:#fff">
+      <div id="locList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------- Mock data (would come from the predictive model) ---------- */
+const HOURS = [9,10,11,12,13,14,15,16,17,18,19,20];
+const NOW_H = 15;
+
+const PLACES = [
+  { id:'philo', name:'Philopappou Hill', area:'Koukaki · Sunset viewpoint', emoji:'🌅', bg:'#ffe3cc',
+    acts:['photo','walk'], cost:2.4, dur:90, window:'16:40 – 17:25', gold:[16,17],
+    crowd:[20,25,35,40,45,40,35,22,18,45,30,15], light:96, conf:87, tag:'📸 Best light + low crowd',
+    factors:[['🌤️','Weather','Clear sky, 2% rain, soft sunset light at 17:12','Ideal','good'],
+             ['👥','Crowd','18% predicted — tourists leave after 16:00','Low','good'],
+             ['🚗','Traffic','Metro avoids Vas. Sofias congestion','Clear','good'],
+             ['💶','Budget','€2.40 of your €10','Fits','good']],
+    costs:[['Metro ticket ×2','€2.40'],['Entrance','Free']],
+    steps:[['Walk to Zografou bus stop','4 min'],['Bus 608 → Evangelismos','12 min'],['Metro M3 → Syntagma → M2 Akropoli','11 min'],['Walk up Philopappou path','6 min']],
+    leave:'16:05', arrive:'16:38', eta:'33 min' },
+
+  { id:'anafi', name:'Anafiotika alleys', area:'Plaka · Hidden lanes', emoji:'🏘️', bg:'#e2ecff',
+    acts:['photo','walk'], cost:2.4, dur:60, window:'17:30 – 18:15', gold:[17,18],
+    crowd:[30,55,70,75,70,65,55,45,28,25,35,30], light:81, conf:79, tag:'Golden facades, few tourists',
+    factors:[['🌤️','Weather','Warm light on white walls until 17:40','Good','good'],
+             ['👥','Crowd','28% — after the tour groups leave','Low','good'],
+             ['🚗','Traffic','Metro direct, no road traffic','Clear','good'],
+             ['💶','Budget','€2.40 of your budget','Fits','good']],
+    costs:[['Metro ticket ×2','€2.40'],['Entrance','Free']],
+    steps:[['Bus 608 → Evangelismos','16 min'],['Metro M3 → Syntagma','5 min'],['Walk via Plaka','12 min']],
+    leave:'16:55', arrive:'17:28', eta:'33 min' },
+
+  { id:'garden', name:'National Garden', area:'Syntagma · Shaded paths', emoji:'🌳', bg:'#dff3e4',
+    acts:['walk','photo'], cost:1.2, dur:60, window:'15:40 – 16:30', gold:[15,16],
+    crowd:[25,35,45,55,50,40,22,25,40,50,30,10], light:72, conf:83, tag:'Quietest park slot today',
+    factors:[['🌤️','Weather','19°, light breeze','Good','good'],
+             ['👥','Crowd','22% — lunch walkers gone','Low','good'],
+             ['🚗','Traffic','Bus lane, minor delays','Moderate','mid'],
+             ['💶','Budget','€1.20 of your budget','Fits','good']],
+    costs:[['Bus ticket','€1.20'],['Entrance','Free']],
+    steps:[['Bus 608 → Syntagma','22 min'],['Walk to main gate','3 min']],
+    leave:'15:15', arrive:'15:40', eta:'25 min' },
+
+  { id:'benaki', name:'Benaki Museum', area:'Kolonaki · Greek culture', emoji:'🏛️', bg:'#f2e6ff',
+    acts:['museum'], cost:8.4, dur:120, window:'16:00 – 17:30', gold:[16,17],
+    crowd:[35,55,75,80,70,60,45,25,20,30,0,0], light:0, conf:76, tag:'Calmest museum slot',
+    factors:[['🌤️','Weather','Indoor — weather not a factor','—','mid'],
+             ['👥','Crowd','25% — school groups leave by 14:00','Low','good'],
+             ['🚗','Traffic','Short ride, light traffic','Clear','good'],
+             ['💶','Budget','€8.40 of your €10 (student ticket)','Fits','good']],
+    costs:[['Student ticket','€6.00'],['Metro ticket ×2','€2.40']],
+    steps:[['Bus 608 → Evangelismos','12 min'],['Walk on Koumbari St.','8 min']],
+    leave:'15:40', arrive:'16:00', eta:'20 min' },
+
+  { id:'cafe', name:'Rooftop café, Monastiraki', area:'Acropolis view', emoji:'☕', bg:'#fff1d6',
+    acts:['cafe','photo'], cost:7.4, dur:60, window:'15:45 – 16:30', gold:[15,16],
+    crowd:[20,35,60,70,65,50,30,35,60,85,90,80], light:88, conf:71, tag:'Table without waiting',
+    factors:[['🌤️','Weather','Clear view of the Acropolis','Good','good'],
+             ['👥','Crowd','30% — fills up before sunset','Low','good'],
+             ['🚗','Traffic','Metro, no delays','Clear','good'],
+             ['💶','Budget','€7.40 of your €10','Fits','good']],
+    costs:[['Freddo espresso','€5.00'],['Metro ticket ×2','€2.40']],
+    steps:[['Bus 608 → Evangelismos','12 min'],['Metro M3 → Monastiraki','6 min'],['Walk to rooftop','3 min']],
+    leave:'15:20', arrive:'15:45', eta:'25 min' },
+
+  { id:'kaisa', name:'Kaisariani forest', area:'Hymettus · Nature', emoji:'🌲', bg:'#e1f0dc',
+    acts:['walk','photo'], cost:1.2, dur:240, window:'14:30 – 17:00', gold:[14,15,16],
+    crowd:[35,45,40,35,25,15,12,15,20,10,5,5], light:85, conf:74, tag:'Forest light, almost empty',
+    factors:[['🌤️','Weather','Sun through the pines until 17:00','Good','good'],
+             ['👥','Crowd','12% — weekday afternoon','Very low','good'],
+             ['🚗','Traffic','Short bus ride from Zografou','Clear','good'],
+             ['💶','Budget','€1.20','Fits','good']],
+    costs:[['Bus ticket','€1.20'],['Entrance','Free']],
+    steps:[['Bus 224 → Kaisariani terminal','15 min'],['Uphill trail to monastery','25 min']],
+    leave:'14:00', arrive:'14:40', eta:'40 min' },
+];
+
+/* ---------- Starting locations ---------- */
+const LOCS = [
+  {n:'Zografou', sub:'Current location (GPS)', d:0,  first:null},
+  {n:'AUEB · Patission', sub:'Athens Univ. of Economics', d:-6, first:['Walk to Victoria (M1) → change at Omonia/Monastiraki','14 min']},
+  {n:'Pagrati', sub:'Central Athens', d:-8, first:['Bus 2 / walk towards the centre','12 min']},
+  {n:'Kypseli', sub:'Central Athens', d:2,  first:['Bus 2 → Syntagma','18 min']},
+  {n:'Marousi', sub:'Northern suburbs', d:14, first:['Metro M1 Marousi → Omonia, change lines','30 min']},
+  {n:'Piraeus', sub:'Port', d:10, first:['Metro M1 Piraeus → Monastiraki','24 min']},
+  {n:'Glyfada', sub:'Southern suburbs', d:12, first:['Tram T6/T7 → Syntagma','35 min']},
+];
+
+/* ---------- State ---------- */
+const state = { budget:10, time:120, act:'photo', loc:0 };
+let currentTop = 'philo';
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active'); $(id).scrollTop = 0;
+}
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200);
+}
+const fmt = c => c===0 ? 'Free' : '€'+c.toFixed(2);
+const crowdAt = p => Math.min(...p.gold.map(h=>p.crowd[HOURS.indexOf(h)]));
+const actLabel = {photo:'Photos',walk:'Quiet walk',museum:'Museum',cafe:'Café'};
+
+/* ---------- Inputs ---------- */
+$('budget').addEventListener('input', e=>{
+  state.budget = +e.target.value;
+  $('budgetVal').textContent = state.budget===0 ? 'Free' : '€'+state.budget;
+  $('budgetHint').textContent = state.budget===0 ? 'Free spots only' : state.budget<5 ? 'Transport only'
+    : state.budget<15 ? 'Coffee + transport' : 'Tickets & treats';
+});
+document.querySelectorAll('.chips').forEach(g=>{
+  g.addEventListener('click', e=>{
+    const c = e.target.closest('.chip'); if(!c) return;
+    g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');
+    state[g.dataset.group] = g.dataset.group==='time' ? +c.dataset.v : c.dataset.v;
+  });
+});
+
+/* ---------- "Model" (simulated scoring) ---------- */
+function predict(){
+  return PLACES
+    .filter(p => p.cost <= state.budget || (state.budget===0 && p.cost<=1.2))
+    .filter(p => p.dur <= state.time)
+    .map(p => {
+      let score = 100 - crowdAt(p) + p.light*0.3 + p.conf*0.2;
+      if(p.acts[0]===state.act) score += 40; else if(p.acts.includes(state.act)) score += 20;
+      return {...p, score};
+    })
+    .sort((a,b)=>b.score-a.score);
+}
+
+function analyze(){
+  go('s-analyze');
+  for(let i=0;i<4;i++){ const s=$('src'+i); s.classList.remove('done'); s.querySelector('.st').textContent='…'; }
+  [0,1,2,3].forEach(i=>setTimeout(()=>{
+    const s=$('src'+i); s.classList.add('done'); s.querySelector('.st').textContent='✓ done';
+  }, 450*(i+1)));
+  setTimeout(renderResults, 2200);
+}
+
+function renderResults(){
+  const res = predict();
+  $('sumPill').textContent = `${state.budget?'€'+state.budget:'Free'} · ${state.time>=240?'Half day':state.time/60+'h'} · ${actLabel[state.act]}`;
+  if(!res.length){
+    go('s-input'); toast('No quiet spot fits — try more time or budget'); return;
+  }
+  const top = res[0]; currentTop = top.id;
+  $('hTag').textContent = top.tag;
+  $('hTime').textContent = top.window;
+  $('hName').textContent = top.name;
+  $('hCrowd').textContent = 'Low · '+crowdAt(top)+'%';
+  $('hLight').textContent = top.light ? top.light+'/100' : 'Indoor';
+  $('hCost').textContent = fmt(top.cost);
+  $('avoidBox').style.display = state.act==='photo' || state.act==='walk' ? 'block' : 'none';
+
+  $('list').innerHTML = res.slice(1).map(p=>`
+    <button class="opt" onclick="openDetail('${p.id}')">
+      <div class="thumb" style="background:${p.bg}">${p.emoji}</div>
+      <div><div class="nm">${p.name}</div><div class="meta">👥 ${crowdAt(p)}% crowd · ${fmt(p.cost)}</div></div>
+      <div class="time">${p.window.split(' – ')[0]}<small>golden start</small></div>
+    </button>`).join('') || '<p class="sub">No other options for these settings.</p>';
+  go('s-results');
+}
+
+/* ---------- Detail ---------- */
+let currentPlace;
+function openDetail(id){
+  const p = PLACES.find(x=>x.id===id); currentPlace = p;
+  $('dEmoji').textContent = p.emoji; $('dEmoji').style.background = p.bg;
+  $('dName').textContent = p.name; $('dArea').textContent = p.area;
+  $('dWindow').textContent = p.window;
+  $('dCrowdPill').textContent = '👥 '+crowdAt(p)+'% crowd';
+
+  $('chart').innerHTML = HOURS.map((h,i)=>`<div class="bar ${p.gold.includes(h)?'gold':''} ${h===NOW_H?'now':''}"
+     style="height:${Math.max(p.crowd[i],4)}%" title="${h}:00 · ${p.crowd[i]}%"></div>`).join('');
+  $('axis').innerHTML = HOURS.map(h=>`<span>${h}</span>`).join('');
+
+  $('factors').innerHTML = p.factors.map(f=>`
+    <div class="factor"><div class="ic">${f[0]}</div>
+      <div><div class="t">${f[1]}</div><div class="d">${f[2]}</div></div>
+      <span class="v ${f[4]}">${f[3]}</span></div>`).join('');
+
+  $('dConf').textContent = p.conf+'%';
+  $('dConfBar').style.width = p.conf+'%';
+  $('costs').innerHTML = p.costs.map(c=>`<div class="cost"><span>${c[0]}</span><span>${c[1]}</span></div>`).join('')
+    + `<div class="cost total"><span>Total</span><span>${fmt(p.cost)}</span></div>`
+    + `<p class="sub" style="font-size:12px">€${(state.budget-p.cost).toFixed(2)} left from your budget</p>`;
+  go('s-detail');
+}
+
+/* ---------- Location sheet ---------- */
+function openSheet(){ $('locSearch').value=''; renderLocs(); $('overlay').classList.add('show'); }
+function closeSheet(){ $('overlay').classList.remove('show'); }
+function renderLocs(){
+  const q = $('locSearch').value.toLowerCase();
+  $('locList').innerHTML = LOCS.map((l,i)=>({l,i})).filter(o=>o.l.n.toLowerCase().includes(q))
+    .map(({l,i})=>`<button class="lopt ${i===state.loc?'on':''}" onclick="pickLoc(${i})">
+      <span style="font-size:18px">${i===0?'📍':'🏙️'}</span><div><b>${l.n}</b><small>${l.sub}</small></div>
+      ${i===state.loc?'<span style="margin-left:auto;color:var(--gold2);font-weight:700">✓</span>':''}</button>`).join('')
+    || '<p class="sub">No matching area in this demo.</p>';
+}
+function pickLoc(i){
+  state.loc = i; const l = LOCS[i];
+  $('locLabel').innerHTML = i===0 ? 'Current location · <b>Zografou</b>' : 'From · <b>'+l.n+'</b>';
+  closeSheet(); toast('Starting point: '+l.n);
+}
+const toMin = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+const toHM  = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+
+/* ---------- Route ---------- */
+function openRoute(){
+  const p = currentPlace;
+  const l = LOCS[state.loc];
+  const eta = Math.max(10, parseInt(p.eta) + l.d);
+  const leave = toHM(toMin(p.arrive) - eta);
+  const steps = l.first ? [l.first, p.steps[p.steps.length-1]] : p.steps;
+  $('rPill').textContent = 'Leave by '+leave;
+  $('rArrive').textContent = p.arrive;
+  $('rEta').textContent = eta+' min';
+  $('rFrom').textContent = '📍 From '+l.n;
+  $('steps').innerHTML = steps.map((s,i)=>`
+    <div class="step"><div class="dot">${i+1}</div><div><div>${s[0]}</div><div class="d">${s[1]}</div></div></div>`).join('')
+    + `<div class="step"><div class="dot" style="background:var(--gold2)">✨</div><div><div><b>Golden window starts</b></div><div class="d">${p.window}</div></div></div>`;
+  go('s-route');
+}
+</script>
+</body>
+</html>
