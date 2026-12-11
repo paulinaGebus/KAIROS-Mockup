@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KAIROS — Micro-Adventure Predictor (Mockup)</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#ffffff; --ink:#1d1b22; --muted:#77737f; --line:#ebe6df;
+    --gold:#f2a33a; --gold2:#e8743b; --deep:#2b2350; --ok:#2f9e6e; --bad:#d4543f; --rain:#7aa7d9;
+    --r:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:#d9d4cc;color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center}
+  button{font:inherit;border:none;background:none;cursor:pointer;color:inherit}
+  a{color:inherit;text-decoration:none}
+
+  /* Phone frame on desktop, full screen on a phone */
+  .phone{width:390px;height:820px;background:var(--bg);border-radius:46px;overflow:hidden;position:relative;
+         box-shadow:0 0 0 12px #111,0 30px 80px rgba(0,0,0,.35)}
+  @media (max-width:500px){
+    body{background:var(--bg);display:block}
+    .phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+  }
+  .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+
+  .screen{position:absolute;inset:44px 0 76px 0;overflow-y:auto;padding:8px 20px 16px;display:none;animation:in .28s ease}
+  .screen.active{display:block}
+  .screen.nonav{bottom:0}
+  @keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+
+  h1{font-size:28px;line-height:1.15;letter-spacing:-.5px}
+  h2{font-size:18px;margin:22px 0 10px}
+  .sub{color:var(--muted);font-size:14px;margin-top:6px;line-height:1.4}
+  .card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .row{display:flex;align-items:center;gap:10px}
+  .between{justify-content:space-between}
+  .pill{font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:#f1ece5;white-space:nowrap}
+  .logo{font-weight:800;letter-spacing:.5px}
+  .logo span{color:var(--gold2)}
+  .back{width:38px;height:38px;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:18px}
+
+  /* Inputs */
+  .label{font-size:13px;font-weight:600;color:var(--muted);margin:20px 0 10px;text-transform:uppercase;letter-spacing:.6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips.scroll{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none}
+  .chips.scroll::-webkit-scrollbar{display:none}
+  .chip{padding:10px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:500;white-space:nowrap;flex-shrink:0}
+  .chip.on{border-color:var(--deep);background:var(--deep);color:#fff}
+  .chip.date{display:flex;flex-direction:column;align-items:center;padding:8px 12px;min-width:60px}
+  .chip.date small{font-size:11px;opacity:.7}
+  .chip.date b{font-size:17px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-size:12px;font-weight:600}
+  .cat span{font-size:22px}
+  .cat.on{border-color:var(--deep);background:var(--deep);color:#fff}
+  .budget{font-size:34px;font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--gold2);margin-top:6px}
+  .loc{display:flex;gap:10px;align-items:center;padding:14px;border-radius:14px;background:var(--card);font-size:14px;width:100%;text-align:left}
+  .datepick{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .datepick input{font:inherit;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+
+  .cta{width:100%;padding:17px;border-radius:16px;font-weight:700;font-size:16px;color:#fff;
+       background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 8px 20px rgba(232,116,59,.35)}
+  .cta.dark{background:var(--deep);box-shadow:0 8px 20px rgba(43,35,80,.3)}
+  .cta.ghost{background:var(--card);color:var(--deep);box-shadow:none;border:1.5px solid var(--line)}
+  .sticky{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;margin-top:22px;padding-top:10px;background:linear-gradient(transparent,var(--bg) 30%)}
+
+  /* Bottom nav */
+  .nav{position:absolute;left:0;right:0;bottom:0;height:76px;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);
+       border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:8px;z-index:10}
+  .nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);position:relative;width:90px}
+  .nav button span{font-size:21px}
+  .nav button.on{color:var(--deep)}
+  .badge{position:absolute;top:-2px;right:22px;background:var(--gold2);color:#fff;font-size:10px;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+
+  /* Analyzing */
+  .orb{width:150px;height:150px;border-radius:50%;margin:40px auto 30px;
+       background:radial-gradient(circle at 35% 35%,#ffd38a,var(--gold2) 60%,#b8406b);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.07);filter:brightness(1.1)}}
+  .src{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--card);border-radius:14px;margin-bottom:8px;font-size:14px;opacity:.35;transition:.3s}
+  .src.done{opacity:1}
+  .src .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#f4efe8;font-size:17px}
+  .src .st{margin-left:auto;font-size:12px;color:var(--muted)}
+  .src.done .st{color:var(--ok);font-weight:700}
+
+  /* Results */
+  .hero{border-radius:22px;padding:18px;color:#fff;background:linear-gradient(150deg,#ffb35c,#e8743b 45%,#7d3a8c);width:100%;text-align:left}
+  .hero .big{font-size:38px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px}
+  .hero .tag{background:rgba(255,255,255,.22);padding:5px 10px;border-radius:99px;font-size:12px;font-weight:600}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .metrics div{background:rgba(255,255,255,.18);border-radius:12px;padding:8px;font-size:11px}
+  .metrics b{display:block;font-size:15px}
+  .opt{display:flex;gap:12px;align-items:center;padding:14px;background:var(--card);border-radius:16px;margin-bottom:10px;text-align:left;width:100%}
+  .opt .thumb{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:25px;flex-shrink:0}
+  .opt .nm{font-weight:650;font-size:15px}
+  .opt .meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .opt .time{margin-left:auto;text-align:right;font-weight:700;font-size:14px;flex-shrink:0}
+  .opt .time small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+  .opt.off{opacity:.5}
+  .x{width:30px;height:30px;border-radius:10px;background:#f4efe8;display:grid;place-items:center;font-size:13px;flex-shrink:0;margin-left:6px}
+  .avoid{background:#fff4ef;border:1px dashed #f0b39c;border-radius:16px;padding:14px;font-size:13px;line-height:1.45;margin-top:10px}
+  .info{background:#eef4fb;border:1px dashed #a9c4e4;border-radius:16px;padding:14px;font-size:13px;line-height:1.45;margin-top:10px}
+
+  /* Chart */
+  .chart{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:22px}
+  .bar{flex:1;border-radius:6px 6px 3px 3px;background:#e6e0d8;position:relative}
+  .bar.best{background:linear-gradient(var(--gold),var(--gold2))}
+  .bar.rain{background:var(--rain)}
+  .bar.closed{background:repeating-linear-gradient(45deg,#eee,#eee 3px,#f8f8f8 3px,#f8f8f8 6px)}
+  .bar.now::after{content:"now";position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)}
+  .axis{display:flex;gap:3px;margin-top:6px}
+  .axis span{flex:1;text-align:center;font-size:9.5px;color:var(--muted)}
+  .legend{display:flex;gap:12px;font-size:11px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* Factors */
+  .factor{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .factor:last-child{border:none}
+  .factor .ic{width:38px;height:38px;border-radius:12px;background:#f4efe8;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+  .factor .t{font-size:14px;font-weight:600}
+  .factor .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .factor .v{margin-left:auto;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;flex-shrink:0}
+  .good{background:#e3f4ec;color:var(--ok)} .mid{background:#fdf3dc;color:#a77510} .bad{background:#fbe5e0;color:var(--bad)}
+  .conf{height:8px;border-radius:99px;background:#eee;overflow:hidden;margin-top:8px}
+  .conf div{height:100%;background:linear-gradient(90deg,var(--gold),var(--ok))}
+
+  /* Route */
+  .map{height:250px;border-radius:20px;overflow:hidden;background:#e9e4da;position:relative}
+  .map iframe{width:100%;height:100%;border:0}
+  .gbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font-weight:650;font-size:14px;margin-top:10px}
+  .step{display:flex;gap:12px;padding:10px 0;font-size:14px}
+  .step .dot{width:28px;height:28px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+  .step .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .cost{display:flex;justify-content:space-between;font-size:14px;padding:6px 0}
+  .cost.total{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:700}
+
+  /* Saved */
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#ece7e0;border-radius:14px;padding:4px;margin-top:16px}
+  .seg button{padding:10px;border-radius:11px;font-size:14px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .datebox{width:52px;height:52px;border-radius:14px;background:var(--deep);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+  .datebox small{font-size:10px;opacity:.8;text-transform:uppercase}
+  .datebox b{font-size:19px;line-height:1}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px}
+  .empty div{font-size:40px;margin-bottom:10px}
+
+  /* Sheet */
+  .overlay{position:absolute;inset:0;background:rgba(20,16,30,.45);z-index:30;display:none}
+  .overlay.show{display:block}
+  .sheet{position:absolute;left:0;right:0;bottom:0;max-height:85%;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 20px 30px;animation:up .25s ease}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}
+  .grab{width:40px;height:5px;border-radius:9px;background:#d5cfc6;margin:0 auto 14px}
+  .lopt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;background:var(--card);border-radius:14px;margin-bottom:8px;font-size:14px;text-align:left;border:1.5px solid transparent}
+  .lopt.on{border-color:var(--gold2)}
+  .lopt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+
+  .toast{position:absolute;left:50%;bottom:170px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;
+         padding:11px 16px;border-radius:12px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:40;width:max-content;max-width:85%;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span id="clock">--:--</span><span>●●● 5G ▮</span></div>
+
+  <!-- ============ 1. PLAN (user input) ============ -->
+  <section class="screen active" id="s-input">
+    <div class="row between" style="margin-top:6px">
+      <span class="pill" id="wxPill">☀️ 16° · Athens</span>
+      <span class="pill logo">K<span>AI</span>ROS</span>
+    </div>
+    <h1 style="margin-top:18px">Find the <span style="color:var(--gold2)">right moment</span> for your next escape</h1>
+    <p class="sub">We predict when and where it's quiet, the weather is right and traffic is low — today or any day ahead.</p>
+
+    <div class="label">When</div>
+    <div class="chips scroll" id="dateChips"></div>
+    <div class="datepick">or pick a date <input type="date" id="datePicker"></div>
+
+    <div class="label">Time of day</div>
+    <div class="chips" data-group="pref">
+      <button class="chip on" data-v="any">Any time</button>
+      <button class="chip" data-v="morning">Morning</button>
+      <button class="chip" data-v="afternoon">Afternoon</button>
+      <button class="chip" data-v="evening">Evening</button>
+    </div>
+
+    <div class="label">How long</div>
+    <div class="chips" data-group="dur">
+      <button class="chip" data-v="60">1 hour</button>
+      <button class="chip on" data-v="120">2 hours</button>
+      <button class="chip" data-v="240">Half day</button>
+    </div>
+
+    <div class="label">What do you feel like?</div>
+    <div class="grid4" id="catGrid"></div>
+
+    <div class="label">Budget</div>
+    <div class="card">
+      <div class="row between"><span class="budget" id="budgetVal">€10</span><span class="pill" id="budgetHint">Coffee + transport</span></div>
+      <input type="range" id="budget" min="0" max="40" step="1" value="10">
+      <div class="row between" style="font-size:11px;color:var(--muted)"><span>Free</span><span>€40</span></div>
+    </div>
+
+    <div class="label">Starting from</div>
+    <button class="loc" onclick="openSheet()">📍 <span id="locLabel">Locating you…</span><span style="margin-left:auto;color:var(--gold2);font-weight:600">Change</span></button>
+
+    <div class="sticky"><button class="cta" onclick="analyze()">Predict my moment ✨</button></div>
+  </section>
+
+  <!-- ============ 2. ANALYZING ============ -->
+  <section class="screen nonav" id="s-analyze">
+    <div class="orb"></div>
+    <h1 style="text-align:center;font-size:23px">Predicting your moment…</h1>
+    <p class="sub" style="text-align:center;margin-bottom:24px" id="anSub">Combining live and forecast data</p>
+    <div class="src" id="src0"><span class="ic">🚗</span>Street traffic forecast<span class="st">…</span></div>
+    <div class="src" id="src1"><span class="ic">🌤️</span>Weather forecast<span class="st">…</span></div>
+    <div class="src" id="src2"><span class="ic">👥</span>Peak hours: museums, beaches, parks, shops<span class="st">…</span></div>
+    <div class="src" id="src3"><span class="ic">💶</span>Your budget, time & location<span class="st">…</span></div>
+  </section>
+
+  <!-- ============ 3. RESULTS ============ -->
+  <section class="screen" id="s-results">
+    <div class="row between">
+      <button class="back" onclick="go('s-input')">←</button>
+      <span class="pill" id="sumPill"></span>
+    </div>
+    <p class="sub" style="margin-top:16px">Your best predicted moment</p>
+    <button class="hero" style="margin-top:8px" onclick="openDetail(currentTop)">
+      <div class="row between"><span class="tag" id="hTag"></span><span style="font-size:13px">Details →</span></div>
+      <div style="font-size:13px;opacity:.9;margin-top:10px" id="hDate"></div>
+      <div class="big" id="hTime"></div>
+      <div style="font-size:17px;font-weight:650" id="hName"></div>
+      <div class="metrics">
+        <div>Crowd<b id="hCrowd"></b></div>
+        <div>Weather<b id="hWx"></b></div>
+        <div>Cost<b id="hCost"></b></div>
+      </div>
+    </button>
+    <div id="notes"></div>
+
+    <h2 id="otherTitle">Other options</h2>
+    <div id="list"></div>
+    <p class="hint" id="hintTxt"></p>
+  </section>
+
+  <!-- ============ 4. DETAIL ============ -->
+  <section class="screen" id="s-detail">
+    <div class="row between">
+      <button class="back" onclick="go(detailBack)">←</button>
+      <button class="back" id="saveBtn" onclick="toggleSave()">♡</button>
+    </div>
+    <div class="row" style="margin-top:16px;gap:14px">
+      <div id="dEmoji" style="width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:30px;flex-shrink:0"></div>
+      <div><h1 style="font-size:23px" id="dName"></h1><p class="sub" style="margin-top:3px" id="dArea"></p></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row between">
+        <div><div style="font-size:12px;color:var(--muted)" id="dDate"></div><div style="font-size:24px;font-weight:800" id="dWindow"></div></div>
+        <span class="pill good" id="dCrowdPill"></span>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="axis" id="axis"></div>
+      <div class="legend"><span><i style="background:var(--gold2)"></i>Best window</span><span><i style="background:#e6e0d8"></i>Predicted crowd</span><span><i style="background:var(--rain)"></i>Rain</span><span><i style="background:#eee"></i>Closed</span></div>
+    </div>
+
+    <h2>Why this time?</h2>
+    <div class="card" id="factors"></div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="row between"><span style="font-weight:600;font-size:14px">Prediction confidence</span><b id="dConf"></b></div>
+      <div class="conf"><div id="dConfBar"></div></div>
+      <p class="sub" style="font-size:12px" id="dConfTxt"></p>
+    </div>
+
+    <h2>Cost</h2>
+    <div class="card" id="costs"></div>
+    <a class="gbtn" id="dMapsLink" target="_blank" rel="noopener">🗺️ View place on Google Maps</a>
+
+    <div class="sticky">
+      <button class="cta ghost" style="flex:1" onclick="schedule()">📅 Plan it</button>
+      <button class="cta dark" style="flex:1.4" onclick="openRoute()">Route →</button>
+    </div>
+  </section>
+
+  <!-- ============ 5. ROUTE ============ -->
+  <section class="screen" id="s-route">
+    <div class="row between">
+      <button class="back" onclick="go('s-detail')">←</button>
+      <span class="pill" id="rPill"></span>
+    </div>
+    <div class="map" style="margin-top:14px"><iframe id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+    <a class="gbtn" id="rMapsLink" target="_blank" rel="noopener">🧭 Open directions in Google Maps</a>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row between">
+        <div><div style="font-size:12px;color:var(--muted)">Arrive at</div><div style="font-size:22px;font-weight:800" id="rArrive"></div></div>
+        <div style="text-align:right"><div style="font-size:12px;color:var(--muted)">Travel</div><div style="font-size:22px;font-weight:800" id="rEta"></div></div>
+      </div>
+      <p class="sub" style="font-size:12px" id="rFrom"></p>
+      <p class="sub" style="font-size:12px" id="rTraffic"></p>
+    </div>
+
+    <h2>Steps</h2>
+    <div class="card" id="steps"></div>
+
+    <div class="sticky"><button class="cta" onclick="toast('We\'ll notify you 10 min before you need to leave 🔔')">Remind me when to leave 🔔</button></div>
+  </section>
+
+  <!-- ============ 6. SAVED & PLANS ============ -->
+  <section class="screen" id="s-saved">
+    <div class="row between" style="margin-top:6px">
+      <h1 style="font-size:26px">My adventures</h1>
+      <span class="pill logo">K<span>AI</span>ROS</span>
+    </div>
+    <div class="seg">
+      <button class="on" id="segPlans" onclick="savedTab('plans')">📅 Upcoming</button>
+      <button id="segSaved" onclick="savedTab('saved')">♥ Saved</button>
+    </div>
+    <div id="savedList" style="margin-top:14px"></div>
+  </section>
+
+  <!-- Bottom navigation -->
+  <nav class="nav" id="nav">
+    <button class="on" id="navPlan" onclick="go('s-input')"><span>✨</span>Plan</button>
+    <button id="navSaved" onclick="go('s-saved')"><span>♥</span>My adventures<i class="badge" id="badge" style="display:none"></i></button>
+  </nav>
+
+  <!-- Location sheet -->
+  <div class="overlay" id="overlay" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet">
+      <div class="grab"></div>
+      <h2 style="margin:0 0 4px">Starting from</h2>
+      <p class="sub" style="margin:0 0 14px">Travel time and departure are re-predicted from here</p>
+      <button class="lopt" onclick="useGPS(true)"><span style="font-size:18px">📍</span><div><b>Use my current location</b><small id="gpsTxt">Phone GPS</small></div></button>
+      <input id="locSearch" placeholder="🔍  Or search an area…" oninput="renderLocs()" style="width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);font:inherit;font-size:14px;margin:6px 0 10px;background:#fff">
+      <div id="locList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* =====================================================================
+   KAIROS mockup — all data is simulated. The "model" below combines
+   crowd profiles, a weather forecast, traffic and budget to pick the
+   best time window. In the real app these come from live data sources.
+   ===================================================================== */
+
+const CATS = {
+  photo:['📸','Photos'], walk:['🚶','Walk'], museum:['🏛️','Museum'], cafe:['☕','Café'],
+  beach:['🏖️','Beach'], park:['🌳','Park'], shopping:['🛍️','Shopping'], market:['🧺','Markets']
+};
+
+// type → crowd profile; days: open weekdays (0=Sun); open: [opening hour, closing hour]
+const PLACES = [
+  {id:'philo', name:'Philopappou Hill', area:'Koukaki · Viewpoint', emoji:'🌅', bg:'#ffe3cc', type:'view', cats:['photo','walk'], outdoor:true, pop:.7, open:[7,21], entry:0, lat:37.9681,lng:23.7193, q:'Philopappou Hill, Athens'},
+  {id:'anafi', name:'Anafiotika alleys', area:'Plaka · Hidden lanes', emoji:'🏘️', bg:'#e2ecff', type:'view', cats:['photo','walk'], outdoor:true, pop:.8, open:[8,21], entry:0, lat:37.9729,lng:23.7290, q:'Anafiotika, Athens'},
+  {id:'lyca', name:'Lycabettus Hill', area:'Kolonaki · City view', emoji:'⛰️', bg:'#f3e6d8', type:'view', cats:['photo'], outdoor:true, pop:1, open:[8,22], entry:0, lat:37.9819,lng:23.7434, q:'Lycabettus Hill, Athens'},
+  {id:'garden', name:'National Garden', area:'Syntagma · Shaded paths', emoji:'🌳', bg:'#dff3e4', type:'park', cats:['park','walk'], outdoor:true, pop:.6, open:[7,20], entry:0, lat:37.9732,lng:23.7372, q:'National Garden, Athens'},
+  {id:'snfcc', name:'Stavros Niarchos Park', area:'Kallithea · Canal & lawns', emoji:'🌿', bg:'#e1f3dd', type:'park', cats:['park','walk','photo'], outdoor:true, pop:.8, open:[8,22], entry:0, lat:37.9398,lng:23.6917, q:'Stavros Niarchos Park, Athens'},
+  {id:'areos', name:'Pedion tou Areos', area:'Kypseli · Large city park', emoji:'🌲', bg:'#e3efdc', type:'park', cats:['park','walk'], outdoor:true, pop:.45, open:[7,22], entry:0, lat:37.9930,lng:23.7325, q:'Pedion tou Areos, Athens'},
+  {id:'kaisa', name:'Kaisariani forest', area:'Hymettus · Nature trail', emoji:'🍃', bg:'#e1f0dc', type:'park', cats:['walk','park','photo'], outdoor:true, pop:.4, open:[8,18], entry:0, lat:37.9606,lng:23.7975, q:'Kaisariani Monastery'},
+  {id:'benaki', name:'Benaki Museum', area:'Kolonaki · Greek culture', emoji:'🏛️', bg:'#f2e6ff', type:'museum', cats:['museum'], outdoor:false, pop:.6, open:[10,18], entry:6, lat:37.9757,lng:23.7404, q:'Benaki Museum, Athens'},
+  {id:'acromus', name:'Acropolis Museum', area:'Makrygianni · Ancient art', emoji:'🏺', bg:'#f5e9dc', type:'museum', cats:['museum'], outdoor:false, pop:1, open:[9,20], entry:10, lat:37.9685,lng:23.7286, q:'Acropolis Museum'},
+  {id:'nam', name:'National Archaeological Museum', area:'Exarchia · Antiquities', emoji:'🗿', bg:'#ece6f5', type:'museum', cats:['museum'], outdoor:false, pop:.75, open:[9,20], entry:6, lat:37.9890,lng:23.7323, q:'National Archaeological Museum, Athens'},
+  {id:'cyclad', name:'Museum of Cycladic Art', area:'Kolonaki · Cycladic art', emoji:'⚱️', bg:'#e6eef7', type:'museum', cats:['museum'], outdoor:false, pop:.5, open:[10,17], entry:5, lat:37.9757,lng:23.7445, q:'Museum of Cycladic Art, Athens'},
+  {id:'roof', name:'Rooftop café, Monastiraki', area:'Acropolis view', emoji:'☕', bg:'#fff1d6', type:'cafe', cats:['cafe','photo'], outdoor:false, pop:.85, open:[9,23], entry:5, lat:37.9760,lng:23.7255, q:'Monastiraki Square, Athens'},
+  {id:'fokionos', name:'Fokionos Negri cafés', area:'Kypseli · Pedestrian street', emoji:'🥐', bg:'#fbeedd', type:'cafe', cats:['cafe'], outdoor:false, pop:.5, open:[8,23], entry:4, lat:38.0005,lng:23.7405, q:'Fokionos Negri, Athens'},
+  {id:'drakou', name:'Drakou St. cafés', area:'Koukaki · Neighbourhood vibe', emoji:'🍰', bg:'#fde7e7', type:'cafe', cats:['cafe'], outdoor:false, pop:.55, open:[8,23], entry:4, lat:37.9645,lng:23.7245, q:'Drakou, Athens'},
+  {id:'edem', name:'Edem beach', area:'Palaio Faliro · City beach', emoji:'🏖️', bg:'#dff1fb', type:'beach', cats:['beach'], outdoor:true, pop:.6, open:[8,19], entry:0, lat:37.9180,lng:23.6960, q:'Edem beach, Palaio Faliro'},
+  {id:'vouli', name:'Lake Vouliagmeni', area:'Vouliagmeni · Thermal lake', emoji:'💧', bg:'#dcf3f1', type:'beach', cats:['beach','photo'], outdoor:true, pop:.7, open:[8,18], entry:15, lat:37.8075,lng:23.7856, q:'Lake Vouliagmeni'},
+  {id:'liman', name:'Limanakia', area:'Varkiza · Rocky coves', emoji:'🪨', bg:'#e3eef6', type:'beach', cats:['beach','photo'], outdoor:true, pop:.4, open:[8,19], entry:0, lat:37.8095,lng:23.7920, q:'Limanakia Vouliagmenis'},
+  {id:'schinias', name:'Schinias beach', area:'Marathon · Pine forest', emoji:'🌊', bg:'#d9eefa', type:'beach', cats:['beach'], outdoor:true, pop:.35, open:[8,18], entry:0, lat:38.1330,lng:24.0290, q:'Schinias beach, Marathon'},
+  {id:'ermou', name:'Ermou Street', area:'Syntagma · High street', emoji:'🛍️', bg:'#fde6ef', type:'shop', cats:['shopping'], outdoor:false, pop:1, open:[10,21], entry:0, lat:37.9763,lng:23.7300, q:'Ermou Street, Athens'},
+  {id:'kolonaki', name:'Kolonaki boutiques', area:'Kolonaki · Designer shops', emoji:'👜', bg:'#f6e6f1', type:'shop', cats:['shopping'], outdoor:false, pop:.6, open:[10,21], entry:0, lat:37.9786,lng:23.7420, q:'Kolonaki Square, Athens'},
+  {id:'mall', name:'The Mall Athens', area:'Marousi · Shopping centre', emoji:'🏬', bg:'#ece9f8', type:'shop', cats:['shopping'], outdoor:false, pop:.8, open:[10,22], entry:0, lat:38.0438,lng:23.7887, q:'The Mall Athens'},
+  {id:'varv', name:'Varvakios Central Market', area:'Athinas St. · Food market', emoji:'🐟', bg:'#e6f2ee', type:'market', cats:['market'], outdoor:false, pop:.7, open:[7,16], days:[1,2,3,4,5,6], entry:0, lat:37.9806,lng:23.7266, q:'Varvakios Agora, Athens'},
+  {id:'flea', name:'Monastiraki Flea Market', area:'Monastiraki · Vintage finds', emoji:'🧺', bg:'#f7ecd9', type:'market', cats:['market','shopping'], outdoor:true, pop:.8, open:[9,19], entry:0, lat:37.9762,lng:23.7243, q:'Monastiraki Flea Market'},
+  {id:'laiki', name:'Kallidromiou farmers\' market', area:'Exarchia · Saturdays only', emoji:'🍊', bg:'#fdf0d9', type:'market', cats:['market'], outdoor:true, pop:.6, open:[7,14], days:[6], entry:0, lat:37.9895,lng:23.7380, q:'Kallidromiou Street, Athens'},
+];
+
+const AREAS = [
+  {n:'Syntagma', sub:'City centre', lat:37.9755, lng:23.7348},
+  {n:'Zografou', sub:'East Athens', lat:37.9770, lng:23.7700},
+  {n:'AUEB · Patission', sub:'Athens Univ. of Economics', lat:37.9940, lng:23.7320},
+  {n:'Pagrati', sub:'Central Athens', lat:37.9680, lng:23.7480},
+  {n:'Kypseli', sub:'Central Athens', lat:38.0030, lng:23.7380},
+  {n:'Marousi', sub:'Northern suburbs', lat:38.0500, lng:23.8080},
+  {n:'Piraeus', sub:'Port', lat:37.9420, lng:23.6460},
+  {n:'Glyfada', sub:'Southern suburbs', lat:37.8640, lng:23.7530},
+];
+
+const HOURS = Array.from({length:15}, (_,i)=>i+8);   // 08:00 – 22:00
+const SUNSET = 17, DAYLIGHT = [8,17];
+const PREF = {any:[8,22], morning:[8,12], afternoon:[12,17], evening:[17,22]};
+const PREF_TXT = {any:'Any time', morning:'Morning', afternoon:'Afternoon', evening:'Evening'};
+
+/* ---------- Persistent state (saved places & plans) ---------- */
+function load(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(e){ return d; } }
+function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+const state = {
+  date: dkey(new Date()), pref:'any', dur:120, cat:'photo', budget:10,
+  origin: {...AREAS[0], gps:false},
+  saved: load('kairos_saved', []),
+  plans: load('kairos_plans', []),
+};
+let currentTop, currentPlace, currentDate, detailBack = 's-results';
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+function dkey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fromKey(k){ const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); }
+function fmtDate(k){ return fromKey(k).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }
+function daysAhead(k){ const t=fromKey(dkey(new Date())); return Math.round((fromKey(k)-t)/864e5); }
+function dayLabel(k){ const n=daysAhead(k); return n===0?'Today':n===1?'Tomorrow':fmtDate(k); }
+const hm = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const money = c => c===0 ? 'Free' : '€'+c.toFixed(2);
+const g = (h,mu,s) => Math.exp(-((h-mu)**2)/(2*s*s));
+function rnd(str){ let h=2166136261; for(const c of str){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return ((h>>>0)%10000)/10000; }
+function km(a,b){ const R=6371, r=x=>x*Math.PI/180, dLa=r(b.lat-a.lat), dLo=r(b.lng-a.lng);
+  const s=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active'); $(id).scrollTop = 0;
+  $('nav').style.display = id==='s-analyze' ? 'none' : 'flex';
+  $('navPlan').classList.toggle('on', id!=='s-saved');
+  $('navSaved').classList.toggle('on', id==='s-saved');
+  if(id==='s-saved') renderSaved();
+}
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2400); }
+
+/* ======================= PREDICTIVE MODEL (simulated) ======================= */
+// 1) Weather forecast per day
+function weather(k){
+  const r=rnd(k+'w'), r2=rnd(k+'r'), r3=rnd(k+'t');
+  const w = r<.5 ? {icon:'☀️',desc:'Clear'} : r<.8 ? {icon:'⛅',desc:'Partly cloudy'} : {icon:'🌧️',desc:'Showers'};
+  if(w.icon==='🌧️'){ const s=11+Math.floor(r2*6); w.rain=[s,s+3]; }
+  w.temp = 12+Math.round(r3*6);
+  return w;
+}
+const isRain = (w,h) => !!w.rain && h>=w.rain[0] && h<w.rain[1];
+
+// 2) Typical crowd profile per place type (0–100) by hour
+const PROFILE = {
+  view:   (h,we)=> 20 + 30*g(h,12,2) + 65*g(h,SUNSET,.8),
+  museum: (h,we)=> 12 + 70*g(h,we?13:11.5,1.6),
+  park:   (h,we)=> 12 + (we?55:28)*g(h,11.5,1.5) + 45*g(h,16.5,1.3),
+  beach:  (h,we)=> 8  + (we?70:38)*g(h,14,2),
+  shop:   (h,we)=> 12 + (we?55:28)*g(h,13,1.5) + 70*g(h,19,1.4),
+  market: (h,we)=> 12 + 75*g(h,10,1.5),
+  cafe:   (h,we)=> 12 + 45*g(h,11.5,1.3) + 60*g(h,19.5,1.5),
+};
+function isOpen(p,k,h){ const d=fromKey(k).getDay(); return (!p.days||p.days.includes(d)) && h>=p.open[0] && h<p.open[1]; }
+function crowd(p,k,h){
+  const d=fromKey(k).getDay(), we = d===0||d===6;
+  let c = PROFILE[p.type](h,we) * (.55+.6*p.pop) * (we?1.15:1);
+  if(p.outdoor && isRain(weather(k),h)) c *= .5;          // rain empties outdoor places
+  c *= .9 + .2*rnd(k+p.id+h);                            // day-to-day noise
+  return Math.max(3, Math.min(98, Math.round(c)));
+}
+
+// 3) Traffic multiplier for leaving at hour h
+function traffic(k,h){ const d=fromKey(k).getDay(), we=d===0||d===6;
+  return we ? 1+.3*g(h,13,2) : 1+.6*g(h,8.5,1)+.7*g(h,17,1.5); }
+
+// 4) Travel from the user's location
+function calcOrigin(){ const o=state.origin; return km(o,AREAS[0])>60 ? AREAS[0] : o; }  // demo area = Athens
+function travel(p,k,h){
+  const dist = km(calcOrigin(), p), t = traffic(k,h);
+  let eta, mode, cost;
+  if(dist<1.3){ eta=Math.round(dist*13)+3; mode='walk'; cost=0; }
+  else if(dist<25){ eta=Math.round((10+dist*2.4)*t); mode='transit'; cost=2.4; }
+  else { eta=Math.round((20+dist*1.4)*t); mode='bus'; cost=6; }
+  return {dist, eta, mode, cost, t};
+}
+
+// 5) Best window = lowest crowd + no rain + daylight (outdoor) + low traffic on the way
+function bestWindow(p,k){
+  const L = Math.max(1, Math.round(state.dur/60));
+  const [ps,pe] = PREF[state.pref], w = weather(k);
+  const nowH = daysAhead(k)===0 ? new Date().getHours()+1 : 0;
+  let best=null;
+  for(let s=Math.max(ps,nowH); s+L<=pe; s++){
+    let ok=true, c=0, rain=0, dark=0;
+    for(let h=s; h<s+L; h++){
+      if(!isOpen(p,k,h)){ ok=false; break; }
+      c += crowd(p,k,h);
+      if(p.outdoor && isRain(w,h)) rain++;
+      if(p.outdoor && (h<DAYLIGHT[0]||h>=DAYLIGHT[1])) dark++;
+    }
+    if(!ok) continue;
+    c = Math.round(c/L);
+    let score = c + rain*30 + dark*20 + (traffic(k,s)-1)*15;
+    if(p.type==='beach' && s<11) score += 15;                        // beaches: cold & windy early
+    if(state.cat==='photo' && s<SUNSET && s+L>=SUNSET) score -= 12;   // nicer light — only matters for photos
+    if(!best || score<best.score) best={s, L, crowd:c, rain, score};
+  }
+  return best;
+}
+
+function predict(){
+  const k=state.date, out=[], skipped={budget:0, closed:0};
+  PLACES.filter(p=>p.cats.includes(state.cat)).forEach(p=>{
+    const win = bestWindow(p,k);
+    if(!win){ skipped.closed++; return; }
+    const tr = travel(p,k,win.s), total = p.entry + tr.cost;
+    if(total > state.budget){ skipped.budget++; return; }
+    out.push({p, win, tr, total, score: win.score + tr.eta*.3});
+  });
+  out.sort((a,b)=>a.score-b.score);
+  return {out, skipped};
+}
+function confidence(k){ return Math.max(55, 92 - daysAhead(k)*5 - (weather(k).rain?6:0)); }
+function winTxt(w){ return hm(w.s*60)+' – '+hm((w.s+w.L)*60); }
+
+/* ======================= UI: PLAN SCREEN ======================= */
+function renderDates(){
+  const t=new Date(); let html='';
+  for(let i=0;i<7;i++){ const d=new Date(t); d.setDate(t.getDate()+i); const k=dkey(d);
+    html += `<button class="chip date ${k===state.date?'on':''}" onclick="setDate('${k}')">
+      <small>${i===0?'Today':i===1?'Tmrw':d.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>${d.getDate()}</b>
+      <small>${weather(k).icon}</small></button>`; }
+  $('dateChips').innerHTML = html;
+  const w=weather(state.date);
+  $('wxPill').textContent = `${w.icon} ${w.temp}° · ${dayLabel(state.date)}`;
+}
+function setDate(k){ state.date=k; $('datePicker').value=k; renderDates(); }
+$('datePicker').min = dkey(new Date());
+const max=new Date(); max.setDate(max.getDate()+60); $('datePicker').max = dkey(max);
+$('datePicker').value = state.date;
+$('datePicker').addEventListener('change', e=>{ if(e.target.value) setDate(e.target.value); });
+
+$('catGrid').innerHTML = Object.entries(CATS).map(([k,[e,l]])=>
+  `<button class="cat ${k===state.cat?'on':''}" data-v="${k}"><span>${e}</span>${l}</button>`).join('');
+$('catGrid').addEventListener('click', e=>{
+  const c=e.target.closest('.cat'); if(!c) return;
+  document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on')); c.classList.add('on'); state.cat=c.dataset.v;
+});
+document.querySelectorAll('.chips[data-group]').forEach(gr=>{
+  gr.addEventListener('click', e=>{
+    const c=e.target.closest('.chip'); if(!c) return;
+    gr.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');
+    state[gr.dataset.group] = gr.dataset.group==='dur' ? +c.dataset.v : c.dataset.v;
+  });
+});
+$('budget').addEventListener('input', e=>{
+  state.budget=+e.target.value;
+  $('budgetVal').textContent = state.budget===0 ? 'Free' : '€'+state.budget;
+  $('budgetHint').textContent = state.budget===0?'Free spots only':state.budget<5?'Transport only':state.budget<15?'Coffee + transport':'Tickets & treats';
+});
+
+/* ---------- Location: phone GPS + manual areas ---------- */
+function nearestArea(lat,lng){ let b=null,bd=1e9; AREAS.forEach(a=>{ const d=km({lat,lng},a); if(d<bd){bd=d;b=a;} }); return {a:b,d:bd}; }
+function setLocLabel(){
+  const o=state.origin;
+  if(!o.gps){ $('locLabel').innerHTML = `From · <b>${o.n}</b>`; return; }
+  const {a,d}=nearestArea(o.lat,o.lng);
+  $('locLabel').innerHTML = d>60 ? `Your location · <b>outside Athens</b> <small style="color:var(--muted)">(demo routes from Syntagma)</small>`
+                                 : `Your location · <b>near ${a.n}</b>`;
+}
+function useGPS(fromSheet){
+  if(!navigator.geolocation){ toast('Location not available — using Syntagma'); setLocLabel(); return; }
+  $('gpsTxt').textContent='Locating…';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    state.origin = {n:'Current location', lat:pos.coords.latitude, lng:pos.coords.longitude, gps:true};
+    $('gpsTxt').textContent = `GPS · ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+    setLocLabel(); if(fromSheet){ closeSheet(); toast('Using your current location 📍'); }
+  }, ()=>{
+    $('gpsTxt').textContent='Permission denied — choose an area';
+    if(!state.origin.gps){ state.origin={...AREAS[0],gps:false}; setLocLabel(); }
+    if(fromSheet) toast('Allow location access in your browser settings');
+  }, {enableHighAccuracy:true, timeout:8000});
+}
+function openSheet(){ $('locSearch').value=''; renderLocs(); $('overlay').classList.add('show'); }
+function closeSheet(){ $('overlay').classList.remove('show'); }
+function renderLocs(){
+  const q=$('locSearch').value.toLowerCase();
+  $('locList').innerHTML = AREAS.map((a,i)=>({a,i})).filter(o=>o.a.n.toLowerCase().includes(q)).map(({a,i})=>{
+    const on = !state.origin.gps && state.origin.n===a.n;
+    return `<button class="lopt ${on?'on':''}" onclick="pickArea(${i})"><span style="font-size:18px">🏙️</span>
+      <div><b>${a.n}</b><small>${a.sub}</small></div>${on?'<span style="margin-left:auto;color:var(--gold2);font-weight:700">✓</span>':''}</button>`;
+  }).join('') || '<p class="sub">No matching area in this demo.</p>';
+}
+function pickArea(i){ state.origin={...AREAS[i],gps:false}; setLocLabel(); closeSheet(); toast('Starting point: '+AREAS[i].n); }
+
+/* ======================= ANALYZE + RESULTS ======================= */
+function analyze(){
+  go('s-analyze');
+  $('anSub').textContent = `Forecasting ${dayLabel(state.date).toLowerCase()==='today'?'today':'for '+dayLabel(state.date)}`;
+  for(let i=0;i<4;i++){ const s=$('src'+i); s.classList.remove('done'); s.querySelector('.st').textContent='…'; }
+  [0,1,2,3].forEach(i=>setTimeout(()=>{ const s=$('src'+i); s.classList.add('done'); s.querySelector('.st').textContent='✓ done'; }, 420*(i+1)));
+  setTimeout(renderResults, 2050);
+}
+
+function renderResults(){
+  const {out, skipped} = predict(), k=state.date, w=weather(k);
+  $('sumPill').textContent = `${dayLabel(k)} · ${CATS[state.cat][1]} · ${state.budget?'€'+state.budget:'Free'}`;
+  if(!out.length){
+    go('s-input');
+    toast(skipped.budget ? 'Nothing fits this budget — try raising it' : 'Nothing open at that time — try "Any time" or another day');
+    return;
+  }
+  const top=out[0]; currentTop=top.p.id;
+  $('hTag').textContent = top.win.crowd<30 ? '🤫 Quietest time' : '✨ Best balance of crowd & weather';
+  $('hDate').textContent = dayLabel(k) + (daysAhead(k)>1 ? '' : ' · ' + fmtDate(k));
+  $('hTime').textContent = winTxt(top.win);
+  $('hName').textContent = top.p.name;
+  $('hCrowd').textContent = (top.win.crowd<35?'Low':top.win.crowd<60?'Medium':'High')+' · '+top.win.crowd+'%';
+  $('hWx').textContent = top.p.outdoor ? `${w.icon} ${w.temp}°` : 'Indoor';
+  $('hCost').textContent = money(top.total);
+
+  // Notes: what to avoid + weather
+  let notes='';
+  let worst=null;
+  PLACES.filter(p=>p.cats.includes(state.cat)).forEach(p=>{
+    for(const h of HOURS){ if(h>=PREF[state.pref][0] && h<PREF[state.pref][1] && isOpen(p,k,h)){
+      const c=crowd(p,k,h); if(!worst||c>worst.c) worst={p,h,c}; } }
+  });
+  if(worst && worst.c>65) notes += `<div class="avoid">⚠️ <b>Avoid:</b> ${worst.p.name} at ${hm(worst.h*60)}–${hm((worst.h+1)*60)} — predicted <b>${worst.c}% full</b>.</div>`;
+  if(w.rain) notes += `<div class="info">🌧️ Showers predicted ${hm(w.rain[0]*60)}–${hm(w.rain[1]*60)}. Outdoor plans were moved around the rain.</div>`;
+  if(skipped.budget) notes += `<div class="info">💶 ${skipped.budget} more option${skipped.budget>1?'s':''} over your budget.</div>`;
+  $('notes').innerHTML = notes;
+
+  $('otherTitle').style.display = out.length>1 ? 'block':'none';
+  $('list').innerHTML = out.slice(1).map(o=>`
+    <button class="opt" onclick="openDetail('${o.p.id}')">
+      <div class="thumb" style="background:${o.p.bg}">${o.p.emoji}</div>
+      <div><div class="nm">${o.p.name}</div><div class="meta">👥 ${o.win.crowd}% · ${money(o.total)} · ${o.tr.eta} min away</div></div>
+      <div class="time">${hm(o.win.s*60)}<small>best start</small></div>
+    </button>`).join('');
+  $('hintTxt').textContent = daysAhead(k)===0 ? 'Predictions update every 15 min' : `Forecast for ${fmtDate(k)} · updates daily until then`;
+  detailBack='s-results';
+  go('s-results');
+}
+
+/* ======================= DETAIL ======================= */
+function openDetail(id, k, back){
+  const p=PLACES.find(x=>x.id===id); currentPlace=p; currentDate=k||state.date; if(back) detailBack=back;
+  const win=bestWindow(p,currentDate), w=weather(currentDate);
+  $('dEmoji').textContent=p.emoji; $('dEmoji').style.background=p.bg;
+  $('dName').textContent=p.name; $('dArea').textContent=p.area;
+  $('dDate').textContent = dayLabel(currentDate)+(daysAhead(currentDate)>1?'':' · '+fmtDate(currentDate))+' · best window';
+  updateSaveBtn();
+  $('dMapsLink').href = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.q);
+
+  if(!win){
+    $('dWindow').textContent='Closed / no slot'; $('dCrowdPill').textContent='—';
+    $('chart').innerHTML=''; $('axis').innerHTML=''; $('factors').innerHTML='<p class="sub">Not open in your chosen time of day on this date.</p>';
+    go('s-detail'); return;
+  }
+  currentPlace.win = win;
+  const tr=travel(p,currentDate,win.s), total=p.entry+tr.cost;
+  $('dWindow').textContent = winTxt(win);
+  const pill=$('dCrowdPill'); pill.textContent='👥 '+win.crowd+'% crowd';
+  pill.className='pill '+(win.crowd<35?'good':win.crowd<60?'mid':'bad');
+
+  const nowH = daysAhead(currentDate)===0 ? new Date().getHours() : -1;
+  $('chart').innerHTML = HOURS.map(h=>{
+    const open=isOpen(p,currentDate,h), c=open?crowd(p,currentDate,h):0;
+    const cls = !open?'closed': (h>=win.s&&h<win.s+win.L)?'best': (p.outdoor&&isRain(w,h))?'rain':'';
+    return `<div class="bar ${cls} ${h===nowH?'now':''}" style="height:${open?Math.max(c,4):10}%" title="${h}:00 · ${open?c+'%':'closed'}"></div>`;
+  }).join('');
+  $('axis').innerHTML = HOURS.map(h=>`<span>${h%2===0?h:''}</span>`).join('');
+
+  // Peak (for the "why")
+  let peak={h:0,c:0}; HOURS.forEach(h=>{ if(isOpen(p,currentDate,h)){ const c=crowd(p,currentDate,h); if(c>peak.c) peak={h,c}; } });
+  const tLvl = tr.t<1.2?['Light','good']:tr.t<1.45?['Moderate','mid']:['Heavy','bad'];
+  const f = [
+    ['👥','Crowd',`${win.crowd}% in this window · peak ${peak.c}% at ${hm(peak.h*60)}`, win.crowd<35?'Low':win.crowd<60?'Medium':'High', win.crowd<35?'good':win.crowd<60?'mid':'bad'],
+    p.outdoor
+      ? ['🌤️','Weather', `${w.icon} ${w.desc}, ${w.temp}°`+(w.rain?` · rain ${w.rain[0]}:00–${w.rain[1]}:00`:''), win.rain?'Rain risk':'Good', win.rain?'bad':'good']
+      : ['🌤️','Weather', `Indoor · outside ${w.icon} ${w.temp}°`, 'No effect', 'good'],
+    ['🚗','Traffic', `Leaving ${hm(win.s*60-tr.eta)} · ${tr.eta} min ${tr.mode==='walk'?'on foot':'by public transport'}`, tLvl[0], tLvl[1]],
+    ['💶','Budget', `${money(total)} of your €${state.budget}`, total<=state.budget?'Fits':'Over', total<=state.budget?'good':'bad'],
+  ];
+  if(state.cat==='photo' && p.outdoor) f.push(['📸','Light', win.s<SUNSET&&win.s+win.L>=SUNSET?'Includes warm late-afternoon light':'Daylight, even light','Good','good']);
+  f.push(['🕘','Opening hours', `${hm(p.open[0]*60)}–${hm(p.open[1]*60)}` + (p.days ? (p.days.length===1?' · Saturdays only':' · Closed Sundays') : ''), 'Open','good']);
+  $('factors').innerHTML = f.map(x=>`<div class="factor"><div class="ic">${x[0]}</div>
+    <div><div class="t">${x[1]}</div><div class="d">${x[2]}</div></div><span class="v ${x[4]}">${x[3]}</span></div>`).join('');
+
+  const conf=confidence(currentDate);
+  $('dConf').textContent=conf+'%'; $('dConfBar').style.width=conf+'%';
+  $('dConfTxt').textContent = daysAhead(currentDate)===0 ? 'Based on live data from the last 15 minutes' : `Forecast ${daysAhead(currentDate)} day${daysAhead(currentDate)>1?'s':''} ahead — gets more accurate closer to the date`;
+
+  const rows=[]; if(p.entry) rows.push([p.type==='cafe'?'Coffee / snack':'Entry (student)','€'+p.entry.toFixed(2)]); else rows.push(['Entry','Free']);
+  rows.push([tr.mode==='walk'?'Walking':tr.mode==='bus'?'Bus (return)':'Metro / bus ×2', tr.cost?'€'+tr.cost.toFixed(2):'Free']);
+  $('costs').innerHTML = rows.map(r=>`<div class="cost"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')
+    + `<div class="cost total"><span>Total</span><span>${money(total)}</span></div>`
+    + (p.type==='shop'?'<p class="sub" style="font-size:12px">Shopping spend not included</p>':'');
+  go('s-detail');
+}
+
+/* ---------- Saved places ---------- */
+function updateSaveBtn(){ const on=state.saved.includes(currentPlace.id); $('saveBtn').textContent=on?'♥':'♡'; $('saveBtn').style.color=on?'var(--gold2)':''; }
+function toggleSave(){
+  const id=currentPlace.id, i=state.saved.indexOf(id);
+  if(i>=0){ state.saved.splice(i,1); toast('Removed from saved'); } else { state.saved.push(id); toast('Saved to My adventures ♥'); }
+  store('kairos_saved', state.saved); updateSaveBtn(); updateBadge();
+}
+
+/* ---------- Schedule a future plan ---------- */
+function schedule(){
+  const p=currentPlace, win=bestWindow(p,currentDate);
+  if(!win){ toast('No free slot on this date'); return; }
+  if(state.plans.some(x=>x.pid===p.id && x.date===currentDate)){ toast('Already in your plans'); return; }
+  state.plans.push({pid:p.id, date:currentDate, s:win.s, L:win.L});
+  state.plans.sort((a,b)=>(a.date+a.s).localeCompare(b.date+b.s));
+  store('kairos_plans', state.plans); updateBadge();
+  toast(`📅 Planned: ${dayLabel(currentDate)}, ${hm(win.s*60)} — we'll re-check the forecast before you go`);
+}
+
+/* ======================= ROUTE ======================= */
+function openRoute(){
+  const p=currentPlace, win=bestWindow(p,currentDate); if(!win) return;
+  const tr=travel(p,currentDate,win.s), o=state.origin, arrive=win.s*60, leave=arrive-tr.eta;
+  $('rPill').textContent='Leave by '+hm(leave);
+  $('rArrive').textContent=hm(arrive); $('rEta').textContent=tr.eta+' min';
+  $('rFrom').textContent = (o.gps?'📍 From your current location':'📍 From '+o.n) + ` · ${tr.dist.toFixed(1)} km`;
+  $('rTraffic').textContent = tr.t>1.3 ? `🚗 Rush hour predicted around ${hm(leave)} — public transport chosen over driving` : '🚗 Light traffic predicted on your way';
+  const mode = tr.mode==='walk'?'walking':tr.mode==='bus'?'driving':'transit';
+  $('mapFrame').src = `https://maps.google.com/maps?saddr=${o.lat},${o.lng}&daddr=${encodeURIComponent(p.q)}&output=embed`;
+  $('rMapsLink').href = `https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lng}&destination=${encodeURIComponent(p.q)}&travelmode=${mode}`;
+  const steps = tr.mode==='walk'
+    ? [['Walk to '+p.name, tr.eta+' min']]
+    : [['Walk to the nearest stop','5 min'], [tr.mode==='bus'?'Bus / car towards '+p.area.split(' · ')[0]:'Metro / bus towards '+p.area.split(' · ')[0], (tr.eta-11)+' min'], ['Walk to '+p.name,'6 min']];
+  $('steps').innerHTML = steps.map((s,i)=>`<div class="step"><div class="dot">${i+1}</div><div><div>${s[0]}</div><div class="d">${s[1]}</div></div></div>`).join('')
+    + `<div class="step"><div class="dot" style="background:var(--gold2)">✨</div><div><div><b>Your best window starts</b></div><div class="d">${dayLabel(currentDate)} · ${winTxt(win)}</div></div></div>`;
+  go('s-route');
+}
+
+/* ======================= MY ADVENTURES ======================= */
+let savedMode='plans';
+function savedTab(m){ savedMode=m; $('segPlans').classList.toggle('on',m==='plans'); $('segSaved').classList.toggle('on',m==='saved'); renderSaved(); }
+function renderSaved(){
+  const today=dkey(new Date());
+  state.plans = state.plans.filter(x=>x.date>=today); store('kairos_plans', state.plans);
+  $('segPlans').textContent = `📅 Upcoming (${state.plans.length})`;
+  $('segSaved').textContent = `♥ Saved (${state.saved.length})`;
+  if(savedMode==='plans'){
+    $('savedList').innerHTML = state.plans.length ? state.plans.map((x,i)=>{ const p=PLACES.find(q=>q.id===x.pid), d=fromKey(x.date);
+      return `<div class="opt"><div class="datebox"><small>${d.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>${d.getDate()}</b></div>
+        <button style="text-align:left;flex:1" onclick="openDetail('${p.id}','${x.date}','s-saved')"><div class="nm">${p.emoji} ${p.name}</div>
+        <div class="meta">${hm(x.s*60)} – ${hm((x.s+x.L)*60)} · ${weather(x.date).icon} ${dayLabel(x.date)}</div></button>
+        <button class="x" onclick="removePlan(${i})">✕</button></div>`; }).join('')
+      : `<div class="empty"><div>📅</div>No upcoming plans yet.<br>Open any prediction and tap <b>Plan it</b> to schedule it for a day.</div>`;
+  } else {
+    $('savedList').innerHTML = state.saved.length ? state.saved.map(id=>{ const p=PLACES.find(q=>q.id===id), w=bestWindow(p,state.date);
+      return `<div class="opt"><div class="thumb" style="background:${p.bg}">${p.emoji}</div>
+        <button style="text-align:left;flex:1" onclick="openDetail('${p.id}',null,'s-saved')"><div class="nm">${p.name}</div>
+        <div class="meta">${w?`Best ${dayLabel(state.date).toLowerCase()}: ${hm(w.s*60)} · 👥 ${w.crowd}%`:'No free slot '+dayLabel(state.date).toLowerCase()}</div></button>
+        <button class="x" onclick="unsave('${p.id}')">✕</button></div>`; }).join('')
+      : `<div class="empty"><div>♡</div>Nothing saved yet.<br>Tap the heart on any place to keep it here.</div>`;
+  }
+}
+function removePlan(i){ state.plans.splice(i,1); store('kairos_plans',state.plans); updateBadge(); renderSaved(); toast('Plan removed'); }
+function unsave(id){ state.saved=state.saved.filter(x=>x!==id); store('kairos_saved',state.saved); updateBadge(); renderSaved(); }
+function updateBadge(){ const n=state.plans.length; $('badge').style.display=n?'grid':'none'; $('badge').textContent=n; }
+
+/* ======================= START ======================= */
+function tick(){ const d=new Date(); $('clock').textContent=hm(d.getHours()*60+d.getMinutes()); }
+tick(); setInterval(tick, 30000);
+renderDates(); setLocLabel(); updateBadge();
+useGPS(false);   // ask the phone for its location on start
+</script>
+</body>
+</html>
